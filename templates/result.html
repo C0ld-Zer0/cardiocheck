@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+
+{% block title %}Результат — КардиоЧек{% endblock %}
+
+{% block content %}
+<h2>Ваш результат</h2>
+
+<div class="card">
+    <h3>Коротко</h3>
+    <p>{{ summary }}</p>
+    <p class="hint">
+        Это предварительная оценка привычек и показателей, а не диагноз.
+        Она основана только на тех данных, которые вы ввели.
+    </p>
+</div>
+
+<div class="card">
+    <h3>Индекс массы тела (ИМТ)</h3>
+    <p>Ваш ИМТ: <strong>{{ bmi }}</strong>, это {{ bmi_category }}.</p>
+    <p class="hint">
+        ИМТ — грубый ориентир соотношения роста и веса. Он не учитывает,
+        например, мышечную массу, поэтому у спортсменов может быть неточным.
+    </p>
+</div>
+
+<h3>Факторы по пунктам</h3>
+
+{% for item in risk_items %}
+<div class="card factor">
+    <div class="factor-head">
+        <strong>{{ item.name }}</strong>
+        <span class="badge level-{{ item.level }}">{{ item.level_title }}</span>
+    </div>
+    <p>{{ item.status }}</p>
+    <p class="tip">Совет: {{ item.tip }}</p>
+</div>
+{% endfor %}
+
+<p class="hint">
+    Возраст и пол используются только для контекста и не влияют на статусы.
+</p>
+
+<div class="card">
+    <h3>Помощник КардиоЧек</h3>
+    <p class="hint">
+        Помощник работает на основе готовых правил и базы знаний (это не нейросеть).
+        Он объясняет результат и помогает с планом привычек, но не врач
+        и не ставит диагнозы.
+    </p>
+
+    <div class="buttons-row">
+        <button type="button" class="button assistant-button" id="btn-explain">Объяснить результат</button>
+        <button type="button" class="button assistant-button" id="btn-plan">Составить план на 2 недели</button>
+    </div>
+
+    <p class="hint">Частые вопросы:</p>
+    <div class="chips">
+        <button type="button" class="chip assistant-button" data-question="Как правильно измерять давление?">Давление</button>
+        <button type="button" class="chip assistant-button" data-question="Как бросить курить?">Курение</button>
+        <button type="button" class="chip assistant-button" data-question="С чего начать заниматься спортом?">Движение</button>
+        <button type="button" class="chip assistant-button" data-question="Как улучшить питание?">Питание</button>
+        <button type="button" class="chip assistant-button" data-question="Как справляться со стрессом?">Стресс</button>
+        <button type="button" class="chip assistant-button" data-question="Как наладить сон?">Сон</button>
+        <button type="button" class="chip assistant-button" data-question="Когда нужно обратиться к врачу?">Когда к врачу</button>
+    </div>
+
+    <div class="chat-row">
+        <input type="text" id="question" maxlength="500"
+               placeholder="Или напишите свой вопрос">
+        <button type="button" class="button assistant-button" id="btn-ask">Спросить</button>
+    </div>
+
+    <div id="assistant-answer" class="assistant-answer">
+        Нажмите кнопку или выберите вопрос.
+    </div>
+</div>
+
+<p><a class="button" href="/assessment">Пройти заново</a></p>
+
+<script src="{{ url_for('static', filename='js/chat.js') }}"></script>
+{% endblock %}
