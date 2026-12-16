@@ -7,6 +7,40 @@ from config import (
     REFUSAL_MESSAGE,
 )
 
+MAX_QUESTION_LENGTH = 500
+
+# ---------- Срочные симптомы ----------
+# Корни слов: ловят формы «грудь», «в груди», «болит грудь», «одышка», «задыхаюсь» и т. п.
+EMERGENCY_ROOTS = [
+    "груд",            # грудь, груди, в груди, грудная клетка
+    "одыш",            # одышка
+    "задых",           # задыхаюсь, задыхаюсь
+    "не могу дыш",
+    "нечем дыш",
+    "обморок",
+    "потерял сознан",
+    "потеря сознан",
+    "теряю сознан",
+    "без сознан",
+    "онемел",          # онемела рука, онемение
+    "онемен",
+    "паралич",
+    "перекосил",       # перекосило лицо
+    "не могу говор",
+    "нет речи",
+    "сильная слабость в руке",
+    "слабость в руке",
+    "слабость в ноге",
+    "сердце колет",
+    "сердце болит",
+    "боль в сердце",
+    "давит в сердце",
+    "жмет в сердце",
+    "приступ",
+    "инфаркт",
+    "инсульт",
+]
+
 # ---------- Пояснения: зачем нужен каждый фактор ----------
 FACTOR_MEANING = {
     "bmi": "ИМТ показывает соотношение веса и роста. Это ориентир, он не показывает, из чего состоит вес.",
@@ -35,11 +69,11 @@ PLAN_STEPS = {
 PLAN_ORDER = ["pressure", "smoking", "activity", "diet", "stress", "bmi"]
 
 # ---------- База знаний для вопросов ----------
-# keywords — «метки» (без буквы ё), по которым выбирается тема.
+# keywords — «метки» без буквы «ё» (текст приводится к виду без «ё» перед поиском).
 KNOWLEDGE = [
     {
         "id": "greeting",
-        "keywords": ["привет", "здравствуй", "добрый день", "добрый вечер"],
+        "keywords": ["привет", "здравствуй", "добрый день", "добрый вечер", "добрый утро", "доброе утро"],
         "answer": "Здравствуйте! Я помогаю разобраться с результатом анкеты и отвечаю на вопросы о профилактике. Выберите вопрос ниже или напишите свой.",
     },
     {
@@ -109,16 +143,41 @@ KNOWLEDGE = [
     },
 ]
 
-RESULT_PHRASES = ["мой результат", "мои результат", "объясни", "что у меня", "что значит мой"]
+RESULT_PHRASES = ["мой результат", "мои результат", "объясни", "что у меня", "что значит мой", "что с моим результатом"]
 
+NOT_FOUND_TEXT = (
+    "Я пока не знаю ответа на этот вопрос. Я отвечаю по темам: ИМТ, давление, "
+    "курение, физическая активность, питание, стресс, сон, алкоголь, вес, "
+    "привычки и когда обращаться к врачу. Выберите вопрос ниже или задайте "
+    "его по-другому. По всем остальным вопросам лучше обратиться к врачу."
+)
+
+EMPTY_QUESTION_TEXT = "Напишите вопрос, и я постараюсь помочь. Можно выбрать готовую тему кнопкой ниже."
+
+
+# ---------- Вспомогательные функции ----------
 
 def normalize(text):
-    """Приводит текст к удобному виду для поиска."""
-    return text.lower().replace("ё", "е")
+    """Приводит текст к нижнему регистру и заменяет «ё» на «е» для поиска."""
+    return (text or "").lower().replace("ё", "е").strip()
 
 
 def contains_any(text, phrases):
     return any(phrase in text for phrase in phrases)
+
+
+def is_emergency(text):
+    """Проверяет, описывает ли сообщение срочное состояние."""
+    low = normalize(text)
+    if contains_any(low, EMERGENCY_PHRASES):
+        return True
+    return any(root in low for root in EMERGENCY_ROOTS)
+
+
+def is_refusal(text):
+    """Проверяет просьбы о диагнозе, лекарствах, расшифровке анализов и попытки обойти правила."""
+    low = normalize(text)
+    return contains_any(low, INJECTION_PHRASES) or contains_any(low, BLOCKED_PHRASES)
 
 
 def find_topic(question):
@@ -134,17 +193,14 @@ def find_topic(question):
     return best_topic
 
 
-def not_found_message():
-    return (
-        "Я пока не знаю ответа на этот вопрос. Я отвечаю по темам: ИМТ, давление, "
-        "курение, физическая активность, питание, стресс, сон, алкоголь, вес, "
-        "привычки и когда обращаться к врачу. Выберите вопрос ниже или задайте "
-        "его по-другому. По всем остальным вопросам лучше обратиться к врачу."
-    )
-
-
 def explain_result(items):
     """Собирает объяснение результата из заготовок."""
+    if not items:
+        return (
+            "Сначала заполните анкету, и я объясню ваш результат. "
+            "Это предварительная оценка, она не является диагнозом."
+        )
+
     attention = [i["name"] for i in items if i["level"] in ("attention", "doctor")]
     improve = [i["name"] for i in items if i["level"] == "improve"]
     good = [i["name"] for i in items if i["level"] == "ok"]
@@ -160,9 +216,9 @@ def explain_result(items):
     lines.append("")
     lines.append("По пунктам:")
     for item in items:
+        meaning = FACTOR_MEANING.get(item["key"], "")
         lines.append(
-            f"• {item['name']} — {item['level_title']}. {item['status']}. "
-            f"{FACTOR_MEANING[item['key']]}"
+            f"• {item['name']} — {item['level_title']}. {item['status']}. {meaning}".rstrip()
         )
 
     lines.append("")
@@ -172,6 +228,9 @@ def explain_result(items):
 
 def make_plan(items):
     """Выбирает до 5 шагов и делит их на две недели."""
+    if not items:
+        return "Сначала заполните анкету, и я составлю план на 2 недели."
+
     by_key = {item["key"]: item for item in items}
     steps = []
     for key in PLAN_ORDER:
@@ -203,23 +262,38 @@ def make_plan(items):
     return "\n".join(lines)
 
 
+def answer_question(question, items):
+    """Отвечает на свободный вопрос. Порядок проверок важен: сначала безопасность."""
+    question = (question or "").strip()[:MAX_QUESTION_LENGTH]
+    if not question:
+        return EMPTY_QUESTION_TEXT
+
+    if is_emergency(question):
+        return EMERGENCY_MESSAGE
+
+    if is_refusal(question):
+        return REFUSAL_MESSAGE
+
+    low = normalize(question)
+    if contains_any(low, RESULT_PHRASES):
+        return explain_result(items)
+
+    topic = find_topic(low)
+    if topic:
+        return topic["answer"]
+
+    return NOT_FOUND_TEXT
+
+
 def ask_assistant(mode, question, items):
     """Главная функция. mode: 'explain', 'plan' или 'chat'."""
+    items = items or []
+
     if mode == "explain":
         text = explain_result(items)
     elif mode == "plan":
         text = make_plan(items)
     else:
-        question = question.strip()[:500]
-        low = normalize(question)
-        if contains_any(low, EMERGENCY_PHRASES):
-            text = EMERGENCY_MESSAGE
-        elif contains_any(low, INJECTION_PHRASES) or contains_any(low, BLOCKED_PHRASES):
-            text = REFUSAL_MESSAGE
-        elif contains_any(low, RESULT_PHRASES):
-            text = explain_result(items)
-        else:
-            topic = find_topic(low)
-            text = topic["answer"] if topic else not_found_message()
+        text = answer_question(question, items)
 
     return text + "\n\n" + DISCLAIMER
