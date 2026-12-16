@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+
+{% block title %}Анкета — КардиоЧек{% endblock %}
+
+{# Макрос - это заготовка, чтобы не писать один и тот же выпадающий список пять раз #}
+{% macro select_field(name, label, options) %}
+<label>{{ label }}
+    <select name="{{ name }}" required>
+        <option value="">— выберите —</option>
+        {% for key, text in options.items() %}
+        <option value="{{ key }}" {% if values.get(name) == key %}selected{% endif %}>{{ text }}</option>
+        {% endfor %}
+    </select>
+</label>
+{% endmacro %}
+
+{% block content %}
+<h2>Анкета</h2>
+<p>
+    Ответьте на вопросы о себе. Не вводите ФИО, телефон и другие личные данные:
+    они не нужны.
+</p>
+<p class="hint">
+    Результат сохраняется в вашей истории на этом сайте (без имени и контактов).
+    Её можно удалить на странице «История».
+</p>
+
+{% if errors %}
+<div class="errors">
+    <p>Проверьте анкету:</p>
+    <ul>
+        {% for message in errors.values() %}
+        <li>{{ message }}</li>
+        {% endfor %}
+    </ul>
+</div>
+{% endif %}
+
+<form method="post" class="form-card">
+    <label>Возраст (полных лет)
+        <input type="number" name="age" min="18" max="100" required
+               value="{{ values.get('age', '') }}">
+    </label>
+
+    {{ select_field("sex", "Пол", choices.sex) }}
+
+    <label>Рост (см)
+        <input type="number" name="height_cm" min="100" max="250" step="any" required
+               value="{{ values.get('height_cm', '') }}">
+    </label>
+
+    <label>Вес (кг)
+        <input type="number" name="weight_kg" min="30" max="300" step="any" required
+               value="{{ values.get('weight_kg', '') }}">
+    </label>
+
+    {{ select_field("smoking", "Курение", choices.smoking) }}
+    {{ select_field("activity", "Физическая активность", choices.activity) }}
+    {{ select_field("diet", "Питание", choices.diet) }}
+
+    <fieldset>
+        <legend>Артериальное давление (необязательно)</legend>
+        <p class="hint">Если вы знаете свои обычные значения, введите их. Если нет, оставьте поля пустыми.</p>
+        <label>Верхнее (систолическое)
+            <input type="number" name="systolic" value="{{ values.get('systolic', '') }}">
+        </label>
+        <label>Нижнее (диастолическое)
+            <input type="number" name="diastolic" value="{{ values.get('diastolic', '') }}">
+        </label>
+    </fieldset>
+
+    {{ select_field("stress", "Уровень стресса в последнее время", choices.stress) }}
+
+    <label class="checkbox">
+        <input type="checkbox" name="consent" required>
+        Я прочитал(а) дисклеймер внизу страницы и понимаю, что сервис не заменяет врача
+    </label>
+
+    <button type="submit" class="button">Рассчитать</button>
+</form>
+{% endblock %}

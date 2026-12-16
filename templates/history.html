@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+
+{% block title %}История — КардиоЧек{% endblock %}
+
+{% block content %}
+<h2>История прохождений</h2>
+
+<p class="hint">
+    История хранится на этом сайте и привязана к вашему браузеру. В ней нет имени,
+    телефона и почты. Вы можете удалить любую запись или всю историю.
+</p>
+
+{% if items %}
+<div class="table-wrap">
+    <table class="history-table">
+        <thead>
+            <tr>
+                <th>Дата</th>
+                <th>ИМТ</th>
+                <th>Обратить внимание</th>
+                <th>Можно улучшить</th>
+                <th>Учебная модель</th>
+                <th></th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for item in items %}
+            <tr>
+                <td>{{ item.created_label }}</td>
+                <td>{{ item.bmi }}</td>
+                <td>{{ item.attention_count }}</td>
+                <td>{{ item.improve_count }}</td>
+                <td>{{ item.ml_band or "не применялась" }}</td>
+                <td class="actions">
+                    <a class="button small" href="{{ url_for('result', assessment_id=item.id) }}">Открыть</a>
+                    <form method="post" action="{{ url_for('history_delete', assessment_id=item.id) }}"
+                          onsubmit="return confirm('Удалить эту запись?');">
+                        <button type="submit" class="button small danger">Удалить</button>
+                    </form>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+<form method="post" action="{{ url_for('history_clear') }}"
+      onsubmit="return confirm('Удалить всю историю? Это нельзя отменить.');">
+    <button type="submit" class="button danger">Удалить всю историю</button>
+</form>
+{% else %}
+<p>Пока нет сохранённых прохождений.</p>
+<p><a class="button" href="/assessment">Пройти анкету</a></p>
+{% endif %}
+{% endblock %}

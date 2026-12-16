@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+
+{% block title %}КардиоЧек — привычки для здоровья сердца{% endblock %}
+
+{% block content %}
+<section class="hero">
+    <p class="eyebrow">Образовательный сервис</p>
+    <h1>Разберитесь в привычках, которые важны для здоровья сердца</h1>
+    <p class="lead">
+        Ответьте на несколько вопросов и за 3–5 минут получите понятную оценку
+        ваших привычек и показателей, а также план небольших шагов.
+        Без регистрации и без анализов.
+    </p>
+    <div class="hero-actions">
+        <a class="button big" href="/assessment">Пройти анкету</a>
+        <a class="button ghost big" href="/history">История</a>
+    </div>
+    <p class="hint">Сервис не ставит диагнозы и не заменяет врача.</p>
+</section>
+
+<section class="features">
+    <div class="card feature">
+        <h3>Оценка шести факторов</h3>
+        <p>ИМТ, курение, активность, питание, давление и стресс: по каждому пункту статус и короткий совет.</p>
+    </div>
+    <div class="card feature">
+        <h3>Помощник</h3>
+        <p>Объясняет результат простым языком, составляет план на две недели и отвечает на вопросы о профилактике.</p>
+    </div>
+    <div class="card feature">
+        <h3>Учебная модель</h3>
+        <p>Дополнительная оценка на основе открытого датасета. Это не диагноз, а демонстрация машинного обучения.</p>
+    </div>
+</section>
+
+<h2 class="section-title">Как это работает</h2>
+<section class="steps">
+    <div class="step">
+        <span class="step-number">1</span>
+        <div><strong>Заполните анкету</strong><p>Возраст, рост, вес, привычки, давление, стресс.</p></div>
+    </div>
+    <div class="step">
+        <span class="step-number">2</span>
+        <div><strong>Получите результат</strong><p>Статусы по факторам и оценка учебной модели.</p></div>
+    </div>
+    <div class="step">
+        <span class="step-number">3</span>
+        <div><strong>Составьте план</strong><p>Помощник предложит небольшие шаги на две недели.</p></div>
+    </div>
+</section>
+{% endblock %}

@@ -1,0 +1,24 @@
+{
+  "best_model": "Градиентный бустинг",
+  "selection_rule": "максимум ROC-AUC на кросс-валидации обучающей части",
+  "features": [
+    "age_years",
+    "male",
+    "bmi",
+    "ap_hi",
+    "ap_lo",
+    "active"
+  ],
+  "params": "{'learning_rate': 0.1, 'max_depth': 3, 'max_iter': 100}",
+  "cv_roc_auc": 0.79,
+  "metrics_test": {
+    "accuracy": 0.726,
+    "precision": 0.743,
+    "recall": 0.681,
+    "f1": 0.711,
+    "roc_auc": 0.791
+  },
+  "trained_at": "2026-12-01",
+  "sklearn_version": "1.9.1",
+  "note": "Тестовая выборка использована только для итоговой оценки, не для выбора."
+}

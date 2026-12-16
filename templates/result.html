@@ -1,0 +1,130 @@
+{% extends "base.html" %}
+
+{% block title %}Результат — КардиоЧек{% endblock %}
+
+{% block content %}
+<h2>Ваш результат</h2>
+{% if created_at %}
+<p class="hint">Дата прохождения: {{ created_at }}</p>
+{% endif %}
+
+<div class="card">
+    <h3>Коротко</h3>
+    <p>{{ summary }}</p>
+    <p class="hint">
+        Это предварительная оценка привычек и показателей, а не диагноз.
+        Она основана только на тех данных, которые вы ввели.
+    </p>
+</div>
+
+<div class="card">
+    <h3>Индекс массы тела (ИМТ)</h3>
+    <p>Ваш ИМТ: <strong>{{ bmi }}</strong>, это {{ bmi_category }}.</p>
+    <p class="hint">
+        ИМТ — грубый ориентир соотношения роста и веса. Он не учитывает,
+        например, мышечную массу, поэтому у спортсменов может быть неточным.
+    </p>
+</div>
+
+<h3>Факторы по пунктам</h3>
+
+{% for item in risk_items %}
+<div class="card factor">
+    <div class="factor-head">
+        <strong>{{ item.name }}</strong>
+        <span class="badge level-{{ item.level }}">{{ item.level_title }}</span>
+    </div>
+    <p>{{ item.status }}</p>
+    <p class="tip">Совет: {{ item.tip }}</p>
+</div>
+{% endfor %}
+
+<p class="hint">
+    Статусы выше определяются правилами. Возраст и пол в них не участвуют:
+    их использует только учебная модель ниже.
+</p>
+
+<h3>Учебная модель на данных датасета</h3>
+
+<div class="card">
+    {% if ml.status == "ok" %}
+        <p><span class="badge band-{{ ml.band_class }}">Профиль: {{ ml.band }}</span></p>
+        <p>{{ ml.band_text }}</p>
+
+        {% if ml.raising %}
+        <p>Сильнее всего повышают оценку (по сравнению с типичным человеком из датасета):
+            <strong>{{ ml.raising | join(", ") }}</strong>.</p>
+        {% endif %}
+        {% if ml.lowering %}
+        <p>Снижают оценку: <strong>{{ ml.lowering | join(", ") }}</strong>.</p>
+        {% endif %}
+
+        <p class="hint">
+            Для справки: среди людей из тестовой части датасета с таким уровнем
+            отметка о заболевании встречалась примерно у {{ ml.share_percent }}%.
+            В самом датасете людей с отметкой и без неё поровну, поэтому это
+            не вероятность в реальной жизни.
+        </p>
+
+        <details>
+            <summary>Как это работает и в чём ограничения</summary>
+            <ul class="hint">
+                <li>Модель: {{ ml.model_name }}, обучена на открытом датасете
+                    Cardiovascular Disease dataset (Kaggle).</li>
+                <li>Она использует только возраст, пол, ИМТ, давление и активность.
+                    Питание, стресс, холестерин и другие факторы она не знает.</li>
+                <li>Модель учится отличать людей с отметкой о заболевании от людей
+                    без неё. Это не диагноз и не прогноз будущего.</li>
+                <li>На проверочной части датасета она угадывает около {{ ml.accuracy_percent }}%
+                    случаев, то есть примерно каждая четвёртая оценка ошибочна.</li>
+                <li>Модель применима для возраста {{ ml.age_min }}–{{ ml.age_max }} лет.</li>
+                <li>Ваши данные не сохраняются и не используются для дообучения.</li>
+            </ul>
+        </details>
+    {% else %}
+        <p>{{ ml.message }}</p>
+    {% endif %}
+</div>
+
+<div class="card">
+    <h3>Помощник КардиоЧек</h3>
+    <p class="hint">
+        Помощник работает на основе готовых правил и базы знаний (это не нейросеть).
+        Он объясняет результат и помогает с планом привычек, но не врач
+        и не ставит диагнозы.
+    </p>
+
+    <div class="buttons-row">
+        <button type="button" class="button assistant-button" id="btn-explain">Объяснить результат</button>
+        <button type="button" class="button assistant-button" id="btn-plan">Составить план на 2 недели</button>
+    </div>
+
+    <p class="hint">Частые вопросы:</p>
+    <div class="chips">
+        <button type="button" class="chip assistant-button" data-question="Как правильно измерять давление?">Давление</button>
+        <button type="button" class="chip assistant-button" data-question="Как бросить курить?">Курение</button>
+        <button type="button" class="chip assistant-button" data-question="С чего начать заниматься спортом?">Движение</button>
+        <button type="button" class="chip assistant-button" data-question="Как улучшить питание?">Питание</button>
+        <button type="button" class="chip assistant-button" data-question="Как справляться со стрессом?">Стресс</button>
+        <button type="button" class="chip assistant-button" data-question="Как наладить сон?">Сон</button>
+        <button type="button" class="chip assistant-button" data-question="Когда нужно обратиться к врачу?">Когда к врачу</button>
+    </div>
+
+    <div class="chat-row">
+        <input type="text" id="question" maxlength="500"
+               placeholder="Или напишите свой вопрос">
+        <button type="button" class="button assistant-button" id="btn-ask">Спросить</button>
+    </div>
+
+    <div id="assistant-answer" class="assistant-answer">
+        Нажмите кнопку или выберите вопрос.
+    </div>
+</div>
+
+<p>
+    <a class="button" href="/assessment">Пройти заново</a>
+    <a class="button" href="/history">История прохождений</a>
+</p>
+
+<script src="{{ url_for('static', filename='js/chat.js') }}"></script>
+{% endblock %}
