@@ -8,3 +8,4 @@ __pycache__/
 .timetracker
 data/raw/*.csv
 data/processed/
+.timetracker 
